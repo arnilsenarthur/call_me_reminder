@@ -1,0 +1,335 @@
+Take-Home Project: “Call Me Reminder” (Next.js + FastAPI + DB + Vapi)
+Goal
+Build a small reminder app where users can:
+
+1. create a reminder (date/time, phone number, message),
+
+2. see a dashboard of upcoming reminders,
+
+3. and when the reminder time hits, the system automatically calls the phone number and speaks the reminder using Vapi.
+
+This test is primarily for a Senior Frontend role, so your UI and component quality matters a lot. But you must also implement a small backend + database + scheduler to prove you can ship end-to-end.
+
+Product Requirements
+1) Reminder Creation
+A user can create a reminder with:
+
+● Reminder title (short)
+
+● Reminder message (what will be spoken)
+
+● Phone number (E.164 format recommended, e.g. +14155552671)
+
+● Date & time (local time input)
+
+● Timezone (choose one approach):
+
+○ Detect automatically and store it, OR
+
+○ Let user select timezone from dropdown
+
+Validation:
+
+● Date/time must be in the future.
+
+● Phone number must be valid format.
+
+● Message required.
+
+UX requirements (important):
+
+● Make the form feel premium and “product-level”.
+
+● Include inline validation and nice error states.
+
+● Loading states must be clean (skeletons, disabled buttons, etc.).
+
+2) Dashboard of Upcoming Reminders
+A dashboard page showing:
+
+● Upcoming reminders (sorted by soonest)
+
+● Status badges:
+
+○ Scheduled
+
+○ Completed
+
+○ Failed
+
+● Display:
+
+○ Title
+
+○ Date/time (human readable)
+
+○ Phone number (partially masked if you want)
+
+○ Countdown or “time remaining” (nice touch)
+
+● Allow:
+
+○ Delete reminder
+
+○ Edit reminder (optional but strongly preferred)
+
+Also include:
+
+● Empty states (beautiful, not plain text)
+
+● Filter tabs or dropdown (All / Scheduled / Completed / Failed)
+
+● Search by title/message (optional but preferred)
+
+3) Triggering the Call at Reminder Time
+When reminder time is reached:
+
+● Backend should trigger a call using Vapi
+
+● The call should speak the reminder message
+
+● The reminder should be marked Completed if success, otherwise Failed
+
+Use:
+
+● Twilio for a phone number (trial is fine)
+
+● Vapi free credits are fine
+
+Important:
+
+● This is a take-home test. You may use minimal scaffolding / helper libraries as needed, but the final system must run locally with clear instructions.
+
+Technical Requirements
+
+Frontend (Required)
+● Next.js (App Router preferred)
+
+● TypeScript
+
+● Modern component system (your choice):
+
+○ Tailwind + shadcn/ui, OR
+
+○ Chakra / Mantine / MUI, OR
+
+○ Your own component library
+
+● Must be responsive and look professional
+
+● Must include a consistent design system:
+
+○ spacing
+
+○ typography scale
+
+○ buttons/inputs variants
+
+○ badges
+
+○ cards
+
+○ empty states
+
+● Must demonstrate high quality frontend architecture:
+
+○ clean component boundaries
+
+○ reusable UI primitives
+
+○ good folder structure
+
+○ minimal prop drilling
+
+○ clean state management (React Query / Zustand / Context, etc.)
+
+Backend (Required)
+
+● FastAPI (Python)
+
+● A database (candidate chooses; SQLite acceptable)
+
+● CRUD for reminders
+
+● A scheduler/worker to process due reminders (candidate chooses approach)
+
+● Vapi integration for calling + speaking reminder
+
+Notes:
+
+● We are intentionally not specifying DB schema. You design it.
+
+API Expectations (You define, but it must support)
+● Create reminder
+
+● List reminders (with filtering/sorting)
+
+● Update reminder
+
+● Delete reminder
+
+● Endpoint or background process that marks reminders due and triggers calls
+
+What We Care About Most (Senior Frontend Signal)
+This is a frontend senior test. We will judge heavily on:
+
+UI/UX polish
+● Looks like a real SaaS product (not a bootcamp CRUD)
+
+● Clean layout, spacing, typography, and interactions
+
+● Great empty/loading/error states
+
+● Good micro-interactions (toasts, transitions, subtle hover/focus)
+
+● Accessible forms (labels, focus states, keyboard navigation)
+
+Component design
+● Reusable components with clear variants
+
+● Clean naming, structure, and composition
+
+● No messy CSS, no random duplication
+
+Engineering quality
+● Reasonable separation of concerns
+
+● Clear code organization
+
+● Predictable state/data flow
+
+● Good error handling
+
+Backend quality matters too, but mainly to prove you can integrate and ship.
+
+Deliverables
+You must submit:
+
+1. A GitHub repo with:
+
+○ /frontend (Next.js)
+
+○ /backend (FastAPI)
+
+○ Optional /docker or root docker-compose.yml
+
+2. A README that includes:
+
+○ Setup instructions (step-by-step)
+
+○ Environment variables required (Twilio + Vapi keys)
+
+○ How to run frontend + backend
+
+○ How scheduling works (what triggers reminders)
+
+○ How to test the call workflow quickly
+
+3. (Optional but highly valued) A short Loom video (2–5 min):
+
+○ show UI
+
+○ create reminder
+
+○ show it triggering the call
+
+○ explain architecture briefly
+
+Timebox
+Aim for 6–10 hours.
+If you add stretch features, that’s fine — but do not sacrifice polish.
+
+Stretch Goals (Optional — do only if you have time)
+Pick any of these:
+
+● Authentication (simple passwordless or dev-only)
+
+● “Snooze” reminder
+
+● Recurring reminders
+
+● Calendar view
+
+● Better phone validation + country picker
+
+● Activity log for call attempts (timestamps, status)
+
+● WebSocket / realtime updates
+
+● Dark mode with perfect theming
+
+● Unit tests for key frontend components
+
+● E2E test (Playwright/Cypress) for “create reminder -> dashboard”
+
+Non-Functional Requirements
+● Must run locally
+
+● No hardcoded secrets in repo
+
+● Reasonable error handling + retries for call failures
+
+● If you use Docker, keep it simple
+
+Evaluation Rubric (How We’ll Grade)
+We will grade across these categories:
+
+A) Frontend UI & UX (40%)
+● Visual quality, spacing, typography, component consistency
+
+● Form experience, empty/loading/error states, responsiveness
+
+B) Frontend Architecture (25%)
+
+● Component design system quality
+
+● Code clarity, structure, reusability
+
+● Data fetching/state management approach
+
+C) Backend + Scheduling (20%)
+● Reminder scheduling reliability
+
+● DB usage reasonable
+
+● Status updates correct
+
+D) Integration Quality (15%)
+● Vapi call trigger works
+
+● Clear configuration + README
+
+● Good error handling when call fails
+
+What to Avoid (Instant Red Flags)
+● Ugly/unfinished UI
+
+● Random styling with no system
+
+● No loading/empty states
+
+● Sloppy components, repeated code everywhere
+
+● Hardcoded keys
+
+● “It works on my machine” with unclear instructions
+
+Suggested Local Testing Flow (What we will do)
+We will:
+
+1. run your setup steps
+
+2. create a reminder for 2–3 minutes in the future
+
+3. watch dashboard update
+
+4. confirm a call happens and message is spoken
+
+5. confirm reminder status changes to Completed/Failed
+
+Notes
+● You’re free to choose libraries and patterns.
+
+● Prioritize UI quality and clean code.
+
+● Keep it minimal, but product-level.
