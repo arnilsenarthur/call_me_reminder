@@ -1,0 +1,113 @@
+@baseUrl = http://localhost:8000
+
+###
+# Login (gets JWT)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@admin.com",
+  "password": "admin"
+}
+
+###
+# Copy the access_token from the response and paste it below:
+@token = PASTE_TOKEN_HERE
+
+###
+# Login as normal user (gets JWT)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@user.com",
+  "password": "user"
+}
+
+###
+# Register (creates a new user)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "new@user.com",
+  "name": "New User",
+  "password": "secret"
+}
+
+###
+# Set my profile (auth required)
+PUT {{baseUrl}}/api/auth/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Admin",
+  "phone_number": "+14155552671"
+}
+
+###
+# List reminders (auth required)
+GET {{baseUrl}}/api/reminders
+Authorization: Bearer {{token}}
+
+###
+# Create reminder (auth required)
+POST {{baseUrl}}/api/reminders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Call me",
+  "message": "This is a test reminder",
+  "phone_number": "+14155552671",
+  "recurrence_interval_seconds": 3600,
+  "scheduled_for_utc": "2099-01-01T00:00:00Z"
+}
+
+###
+# Snooze reminder (replace REMINDER_ID)
+POST {{baseUrl}}/api/reminders/REMINDER_ID/snooze
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "minutes": 10
+}
+
+###
+# Reminder activity (replace REMINDER_ID)
+GET {{baseUrl}}/api/reminders/REMINDER_ID/activity
+Authorization: Bearer {{token}}
+
+###
+# Process due reminders (auth required)
+POST {{baseUrl}}/api/reminders/process-due
+Authorization: Bearer {{token}}
+
+###
+# Scheduler status (auth required)
+GET {{baseUrl}}/api/scheduler
+Authorization: Bearer {{token}}
+
+###
+# Update scheduler poll seconds (auth required)
+PUT {{baseUrl}}/api/scheduler
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "poll_seconds": 30
+}
+
+###
+# Pause scheduler (auth required)
+POST {{baseUrl}}/api/scheduler/pause
+Authorization: Bearer {{token}}
+
+###
+# Resume scheduler (auth required)
+POST {{baseUrl}}/api/scheduler/resume
+Authorization: Bearer {{token}}
+
+###
