@@ -18,8 +18,20 @@ Full-stack demo app for scheduling call reminders.
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate
 pip install -r requirements.txt
+```
+
+Activate the virtualenv:
+
+```bash
+# PowerShell (Windows)
+.\.venv\Scripts\Activate.ps1
+
+# cmd.exe (Windows)
+.\.venv\Scripts\activate.bat
+
+# macOS/Linux
+source .venv/bin/activate
 ```
 
 `backend/.env` is committed in this repo for convenience.
