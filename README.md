@@ -58,12 +58,12 @@ dev.bat
 
 ## Vapi Keys (for testing)
 
-Conventionally, API keys should not be committed. For this project, the `.env` is committed, and the Vapi keys are also listed here to make testing easier.
+Conventionally, API keys should not be committed. For this project, the `.env` is committed, but the Vapi keys are left empty (fill them in locally if you want real calls).
 
 ```env
-VAPI_API_KEY=d6c681f6-1ef7-4375-a35b-04726aff57ba
-VAPI_PHONE_NUMBER_ID=f3b35886-85cb-4b36-85b9-dbd503be74e9
-VAPI_ASSISTANT_ID=65876f11-320f-4211-996a-ff3b3b42a46c
+VAPI_API_KEY=
+VAPI_PHONE_NUMBER_ID=
+VAPI_ASSISTANT_ID=
 ```
 
 ## How Scheduling Works
@@ -85,7 +85,6 @@ VAPI_ASSISTANT_ID=65876f11-320f-4211-996a-ff3b3b42a46c
 You can also validate Vapi credentials and place a test call via the admin endpoints (see `ROUTES.md` and `ROUTES_TEST.http`).
 
 ### Option B: Local scheduler + retries (no Vapi keys)
-
 If Vapi isn’t configured, the worker marks due reminders as failed and schedules retries, which is useful to verify the scheduling and log UI without making real calls.
 
 1. Leave `VAPI_*` unset.
