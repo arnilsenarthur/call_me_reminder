@@ -1,8 +1,19 @@
-from datetime import datetime, timedelta, timezone
+"""
+Reminder CRUD + activity routes.
+
+This router provides endpoints to create, list, update, stop, delete, and view
+activity logs for reminders.
+
+All routes are scoped to the authenticated user (user_id in the DB).
+"""
+
+import re
+import shlex
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import asc, desc, or_, select
+from sqlalchemy import and_, asc, desc, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -11,15 +22,17 @@ from app.models.reminder_activity import ReminderActivity
 from app.models.user import User
 from app.schemas.activity import ReminderActivityOut
 from app.schemas.common import ApiResponse, api_response
-from app.schemas.reminder import ReminderCreate, ReminderOut, ReminderUpdate, SnoozeRequest
+from app.schemas.reminder import ReminderCreate, ReminderOut, ReminderUpdate
 from app.services.auth_service import get_current_user
 
 router = APIRouter(prefix="/reminders", tags=["reminders"])
 
 def _now_utc() -> datetime:
+    """Return current UTC time as a timezone-aware datetime."""
     return datetime.now(timezone.utc)
 
 def _log_activity(db: Session, *, reminder: Reminder, user_id: str, event_type: str, status: str | None, message: str | None) -> None:
+    """Append a user-visible activity log event for a reminder."""
     db.add(
         ReminderActivity(
             reminder_id=reminder.id,
@@ -29,6 +42,38 @@ def _log_activity(db: Session, *, reminder: Reminder, user_id: str, event_type: 
             message=message,
         )
     )
+
+def _split_search_terms(raw: str) -> list[str]:
+    """Split a search string into a small list of terms (supports quoted phrases)."""
+    v = raw.strip()
+    if not v:
+        return []
+    try:
+        parts = shlex.split(v)
+    except ValueError:
+        parts = re.split(r"\s+", v)
+    return [p.strip() for p in parts if isinstance(p, str) and p.strip()][:8]
+
+def _apply_search(stmt, raw_search: str):
+    """Apply a simple AND-of-terms search over title and message fields."""
+    terms = _split_search_terms(raw_search)
+    if not terms:
+        return stmt
+
+    title_l = func.lower(Reminder.title)
+    message_l = func.lower(Reminder.message)
+
+    per_term = []
+    for term in terms:
+        term_l = term.lower()
+        like = f"%{term_l}%"
+        or_terms = [
+            title_l.like(like),
+            message_l.like(like),
+        ]
+        per_term.append(or_(*or_terms))
+
+    return stmt.where(and_(*per_term))
 
 @router.post(
     "",
@@ -41,6 +86,7 @@ def create_reminder(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> dict:
+    """Create a new reminder for the authenticated user."""
     scheduled_utc = payload.scheduled_for_utc
     if scheduled_utc.tzinfo is None:
         scheduled_utc = scheduled_utc.replace(tzinfo=timezone.utc)
@@ -74,22 +120,50 @@ def list_reminders(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
     status_filter: ReminderStatus | None = Query(default=None, alias="status"),
+    group: str | None = Query(default=None, pattern="^(active|finished)$"),
+    include_deleted: bool = Query(default=False),
     search: str | None = Query(default=None),
-    sort: str = Query(default="soonest", pattern="^(soonest|latest)$"),
+    sort: str = Query(default="latest", pattern="^(soonest|latest)$"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> dict:
+    """List reminders for the current user with filtering, grouping, and search."""
     stmt = select(Reminder).where(Reminder.user_id == user.id)
+
+    if not include_deleted:
+        stmt = stmt.where(Reminder.deleted_at_utc.is_(None))
 
     if status_filter is not None:
         stmt = stmt.where(Reminder.status == status_filter)
 
-    if search:
-        like = f"%{search.strip()}%"
-        stmt = stmt.where(or_(Reminder.title.ilike(like), Reminder.message.ilike(like)))
+    if group == "active":
+        stmt = stmt.where(
+            and_(
+                Reminder.deleted_at_utc.is_(None),
+                or_(
+                    Reminder.status.in_([ReminderStatus.scheduled, ReminderStatus.calling]),
+                    and_(Reminder.status == ReminderStatus.failed, Reminder.next_attempt_at_utc.is_not(None)),
+                ),
+            )
+        )
+    elif group == "finished":
+        stmt = stmt.where(
+            or_(
+                Reminder.deleted_at_utc.is_not(None),
+                Reminder.status == ReminderStatus.completed,
+                Reminder.status == ReminderStatus.stopped,
+                and_(Reminder.status == ReminderStatus.failed, Reminder.next_attempt_at_utc.is_(None)),
+            )
+        )
 
-    order_col = Reminder.scheduled_for_utc
-    stmt = stmt.order_by(asc(order_col) if sort == "soonest" else desc(order_col))
+    if search:
+        stmt = _apply_search(stmt, search)
+
+    if group == "finished":
+        stmt = stmt.order_by(desc(Reminder.created_at_utc))
+    else:
+        order_col = Reminder.scheduled_for_utc
+        stmt = stmt.order_by(asc(order_col) if sort == "soonest" else desc(order_col))
     stmt = stmt.limit(limit).offset(offset)
 
     reminders = list(db.scalars(stmt).all())
@@ -101,6 +175,7 @@ def get_reminder(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> dict:
+    """Fetch a single reminder by id (user-scoped)."""
     stmt = select(Reminder).where(Reminder.id == reminder_id, Reminder.user_id == user.id)
     reminder = db.scalars(stmt).first()
     if reminder is None:
@@ -114,7 +189,8 @@ def update_reminder(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> dict:
-    stmt = select(Reminder).where(Reminder.id == reminder_id, Reminder.user_id == user.id)
+    """Update reminder fields, resetting scheduling state when schedule is changed."""
+    stmt = select(Reminder).where(Reminder.id == reminder_id, Reminder.user_id == user.id, Reminder.deleted_at_utc.is_(None))
     reminder = db.scalars(stmt).first()
     if reminder is None:
         return JSONResponse(status_code=404, content=api_response(success=False, message="Reminder not found"))
@@ -143,6 +219,7 @@ def update_reminder(
         reminder.next_attempt_at_utc = None
         reminder.last_error = None
         reminder.attempts = 0
+        reminder.deleted_at_utc = None
 
     db.add(reminder)
     db.commit()
@@ -151,37 +228,28 @@ def update_reminder(
     db.commit()
     return api_response(success=True, data=ReminderOut.model_validate(reminder))
 
-@router.post("/{reminder_id}/snooze", response_model=ApiResponse, response_model_exclude_none=True)
-def snooze_reminder(
+@router.post("/{reminder_id}/stop", response_model=ApiResponse, response_model_exclude_none=True)
+def stop_reminder(
     reminder_id: str,
-    payload: SnoozeRequest,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> dict:
-    stmt = select(Reminder).where(Reminder.id == reminder_id, Reminder.user_id == user.id)
+    """Stop (cancel) a reminder and prevent future calls/retries."""
+    stmt = select(Reminder).where(Reminder.id == reminder_id, Reminder.user_id == user.id, Reminder.deleted_at_utc.is_(None))
     reminder = db.scalars(stmt).first()
     if reminder is None:
         return JSONResponse(status_code=404, content=api_response(success=False, message="Reminder not found"))
 
-    reminder.scheduled_for_utc = _now_utc() + timedelta(minutes=payload.minutes)
-    reminder.status = ReminderStatus.scheduled
+    reminder.recurrence_interval_seconds = None
+    reminder.status = ReminderStatus.stopped
     reminder.next_attempt_at_utc = None
     reminder.last_error = None
     reminder.attempts = 0
-    reminder.call_started_at_utc = None
-    reminder.call_completed_at_utc = None
 
     db.add(reminder)
     db.commit()
     db.refresh(reminder)
-    _log_activity(
-        db,
-        reminder=reminder,
-        user_id=user.id,
-        event_type="snoozed",
-        status=reminder.status,
-        message=f"{payload.minutes} minutes",
-    )
+    _log_activity(db, reminder=reminder, user_id=user.id, event_type="stopped", status=reminder.status, message=None)
     db.commit()
     return api_response(success=True, data=ReminderOut.model_validate(reminder))
 
@@ -191,6 +259,7 @@ def reminder_activity(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> dict:
+    """Return recent activity log events for a reminder (most recent first)."""
     reminder = db.scalars(select(Reminder).where(Reminder.id == reminder_id, Reminder.user_id == user.id)).first()
     if reminder is None:
         return JSONResponse(status_code=404, content=api_response(success=False, message="Reminder not found"))
@@ -210,10 +279,18 @@ def delete_reminder(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> dict:
+    """Soft-delete a reminder by setting deleted_at_utc and logging an event."""
     stmt = select(Reminder).where(Reminder.id == reminder_id, Reminder.user_id == user.id)
     reminder = db.scalars(stmt).first()
     if reminder is None:
         return api_response(success=True)
-    db.delete(reminder)
+    if reminder.deleted_at_utc is None:
+        reminder.deleted_at_utc = _now_utc()
+        reminder.next_attempt_at_utc = None
+        reminder.last_error = None
+        reminder.attempts = 0
+        reminder.recurrence_interval_seconds = None
+        _log_activity(db, reminder=reminder, user_id=user.id, event_type="deleted", status="deleted", message=None)
+        db.add(reminder)
     db.commit()
     return api_response(success=True)

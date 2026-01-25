@@ -149,9 +149,11 @@ Response:
 ### GET /api/reminders
 
 Query params:
-- `status`: `scheduled|calling|completed|failed`
-- `search`: string
-- `sort`: `soonest|latest`
+- `group`: `active|finished`
+- `include_deleted`: `true|false` (default `false`)
+- `status`: `scheduled|calling|completed|stopped|failed`
+- `search`: string (matches title/message)
+- `sort`: `soonest|latest` (ignored when `group=finished`, which is always newest-first)
 - `limit`: 1..200
 - `offset`: 0+
 
@@ -189,13 +191,9 @@ Response:
 { "success": true, "data": {/* ReminderOut */} }
 ```
 
-### POST /api/reminders/{reminder_id}/snooze
+### POST /api/reminders/{reminder_id}/stop
 
-Request:
-
-```json
-{ "minutes": 10 }
-```
+Stops a reminder (cancels recurrence and marks status as `stopped`).
 
 Response:
 
@@ -271,4 +269,48 @@ Response:
 
 ```json
 { "success": true, "data": { "enabled": true, "running": true, "next_run_time": "..." } }
+```
+
+### GET /api/scheduler/vapi/test (Admin only)
+
+Checks that Vapi credentials are valid for the configured assistant and phone number.
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "assistant_ok": true,
+    "assistant_status": 200,
+    "phone_number_ok": true,
+    "phone_number_status": 200
+  }
+}
+```
+
+### POST /api/scheduler/vapi/test-call (Admin only)
+
+Creates a real Vapi call using the configured assistant and phone number.
+
+Request:
+
+```json
+{ "phone_number": "+14155552671", "title": "Test call", "message": "This is only a test." }
+```
+
+Success response:
+
+```json
+{ "success": true, "data": { "vapi_response": {} } }
+```
+
+HTTP error response:
+
+```json
+{
+  "success": false,
+  "message": "vapi_call_failed_httpstatuserror",
+  "data": { "status_code": 400, "detail": "..." }
+}
 ```

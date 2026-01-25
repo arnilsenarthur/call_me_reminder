@@ -1,3 +1,10 @@
+"""
+APScheduler integration for processing reminders.
+
+The scheduler runs in-process (BackgroundScheduler) and periodically triggers a
+tick that processes due reminders (including retries).
+"""
+
 import asyncio
 import logging
 import math
@@ -14,6 +21,12 @@ from app.services.reminder_processor import process_due_reminders
 logger = logging.getLogger(__name__)
 
 def _tick() -> None:
+    """
+    Single scheduler tick.
+
+    APScheduler jobs are synchronous by default, so we run the async reminder
+    processor with asyncio.run().
+    """
     db = SessionLocal()
     try:
         logger.info("scheduler.tick started")
@@ -25,16 +38,19 @@ def _tick() -> None:
         db.close()
 
 def _next_aligned_run(now: datetime, *, seconds: int) -> datetime:
+    """Align the first run to the next interval boundary for nicer scheduling."""
     aligned_ts = math.ceil(now.timestamp() / seconds) * seconds
     return datetime.fromtimestamp(aligned_ts, tz=now.tzinfo)
 
 def build_scheduler() -> BackgroundScheduler:
+    """Create and configure the background scheduler instance."""
     scheduler = BackgroundScheduler()
     logger.info("scheduler.build poll_seconds=%s timezone=%s", settings.scheduler_poll_seconds, scheduler.timezone)
     add_process_due_job(scheduler, seconds=settings.scheduler_poll_seconds)
     return scheduler
 
 def add_process_due_job(scheduler: BackgroundScheduler, *, seconds: int) -> None:
+    """Add or replace the recurring job that processes due reminders."""
     start_at = _next_aligned_run(datetime.now(scheduler.timezone), seconds=seconds)
     logger.info("scheduler.job.add id=process_due_reminders seconds=%s start_at=%s", seconds, start_at.isoformat())
     scheduler.add_job(
@@ -47,6 +63,7 @@ def add_process_due_job(scheduler: BackgroundScheduler, *, seconds: int) -> None
     )
 
 def update_process_due_interval(scheduler: BackgroundScheduler, *, seconds: int) -> None:
+    """Update the interval (poll rate) of the reminder processing job."""
     start_at = _next_aligned_run(datetime.now(scheduler.timezone), seconds=seconds)
     logger.info("scheduler.job.update id=process_due_reminders seconds=%s start_at=%s", seconds, start_at.isoformat())
     scheduler.reschedule_job(

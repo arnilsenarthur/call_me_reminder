@@ -1,3 +1,10 @@
+"""
+Reminder model + status enum.
+
+Reminders are scheduled call jobs for a given user. The scheduler/worker updates
+status and attempts fields as calls are attempted and retried.
+"""
+
 import enum
 import uuid
 from datetime import datetime
@@ -8,12 +15,15 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
 class ReminderStatus(str, enum.Enum):
+    """Finite state machine for a reminder lifecycle."""
     scheduled = "scheduled"
     calling = "calling"
     completed = "completed"
+    stopped = "stopped"
     failed = "failed"
 
 class Reminder(Base):
+    """SQLAlchemy ORM model for reminders."""
     __tablename__ = "reminders"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
@@ -41,6 +51,7 @@ class Reminder(Base):
 
     call_started_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     call_completed_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
 
     created_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at_utc: Mapped[datetime] = mapped_column(

@@ -1,6 +1,19 @@
+"""
+Centralized application configuration.
+
+Settings are loaded from environment variables (and `.env` in the backend folder)
+using pydantic-settings. The `settings` singleton is imported throughout the API.
+"""
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
+    """
+    Typed settings contract for the backend.
+
+    Fields are validated/coerced by Pydantic. Missing required env vars will
+    raise at startup, which keeps failures obvious.
+    """
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
     app_name: str
@@ -32,6 +45,7 @@ class Settings(BaseSettings):
     auth_secret_key: str
 
     def cors_origins_list(self) -> list[str]:
+        """Parse the comma-separated CORS origins string into a list."""
         return [s.strip() for s in self.cors_origins.split(",") if s.strip()]
 
 settings = Settings()

@@ -1,4 +1,4 @@
-@baseUrl = http://localhost:8000
+@baseUrl = http://localhost:8001
 
 ###
 # Login (gets JWT)
@@ -12,7 +12,7 @@ Content-Type: application/json
 
 ###
 # Copy the access_token from the response and paste it below:
-@token = PASTE_TOKEN_HERE
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NmU4YjY1MC1lMWQ1LTRiMDktYWQ0Ny03NjY3ZDUzMmQ4M2UiLCJpYXQiOjE3NjkxNzA0NzIsImV4cCI6MTc2OTE3NDA3Mn0.o7r3R1jsRUKE7OzERkiX-SCk9ZCtQZzdPimrioLAs9I
 
 ###
 # Login as normal user (gets JWT)
@@ -52,6 +52,21 @@ GET {{baseUrl}}/api/reminders
 Authorization: Bearer {{token}}
 
 ###
+# List active reminders (auth required)
+GET {{baseUrl}}/api/reminders?group=active&sort=soonest&limit=200&offset=0
+Authorization: Bearer {{token}}
+
+###
+# List finished reminders (auth required)
+GET {{baseUrl}}/api/reminders?group=finished&sort=latest&limit=200&offset=0
+Authorization: Bearer {{token}}
+
+###
+# List reminders including deleted (auth required)
+GET {{baseUrl}}/api/reminders?include_deleted=true&sort=latest&limit=50&offset=0
+Authorization: Bearer {{token}}
+
+###
 # Create reminder (auth required)
 POST {{baseUrl}}/api/reminders
 Authorization: Bearer {{token}}
@@ -66,14 +81,14 @@ Content-Type: application/json
 }
 
 ###
-# Snooze reminder (replace REMINDER_ID)
-POST {{baseUrl}}/api/reminders/REMINDER_ID/snooze
+# Stop reminder (replace REMINDER_ID)
+POST {{baseUrl}}/api/reminders/REMINDER_ID/stop
 Authorization: Bearer {{token}}
-Content-Type: application/json
 
-{
-  "minutes": 10
-}
+###
+# Delete reminder (replace REMINDER_ID)
+DELETE {{baseUrl}}/api/reminders/REMINDER_ID
+Authorization: Bearer {{token}}
 
 ###
 # Reminder activity (replace REMINDER_ID)
@@ -111,3 +126,18 @@ POST {{baseUrl}}/api/scheduler/resume
 Authorization: Bearer {{token}}
 
 ###
+# Test Vapi credentials (admin auth required)
+GET {{baseUrl}}/api/scheduler/vapi/test
+Authorization: Bearer {{token}}
+
+###
+# Test Vapi call (admin auth required)
+
+POST {{baseUrl}}/api/scheduler/vapi/test-call
+Authorization: Bearer {{token}}
+
+{
+  "phone_number": "+12562128421",
+  "title": "Test call",
+  "message": "This is only a test."
+}
