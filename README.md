@@ -22,7 +22,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Create `backend/.env` (see the Environment Variables section below).
+`backend/.env` is committed in this repo for convenience.
 
 Run the API:
 
@@ -58,60 +58,14 @@ If you’re on Windows, you can start both servers with:
 dev.bat
 ```
 
-## Environment Variables
+## Vapi Keys (for testing)
 
-The backend reads environment variables from `backend/.env`.
-
-Important: don’t commit real secrets. Use placeholders locally and provide real values only in your local `.env`.
-
-### Backend (`backend/.env`)
-
-These keys are used by `backend/app/core/config.py`.
+Conventionally, API keys should not be committed. For this project, the `.env` is committed, and the Vapi keys are also listed here to make testing easier.
 
 ```env
-# App settings
-APP_NAME=Call Me Reminder
-ENVIRONMENT=development
-
-# Database
-DATABASE_URL=sqlite:///./call_me_reminder.db
-
-# CORS (allow frontend to connect)
-CORS_ORIGINS=http://localhost:3000
-
-# Scheduler settings
-SCHEDULER_POLL_SECONDS=1
-REMINDER_MAX_ATTEMPTS=3
-REMINDER_RETRY_BACKOFF_SECONDS=20
-
-# Vapi settings (optional - required for real phone calls)
-VAPI_API_KEY=YOUR_VAPI_API_KEY
-VAPI_PHONE_NUMBER_ID=YOUR_VAPI_PHONE_NUMBER_ID
-VAPI_ASSISTANT_ID=YOUR_VAPI_ASSISTANT_ID
-
-# Admin user credentials (seeded automatically)
-ADMIN_EMAIL=admin@admin.com
-ADMIN_PASSWORD=admin
-ADMIN_NAME=Admin User
-ADMIN_PHONE_NUMBER=+1234567890
-
-# Regular user credentials (seeded automatically)
-USER_EMAIL=user@example.com
-USER_PASSWORD=user
-USER_NAME=Regular User
-USER_PHONE_NUMBER=+1234567890
-
-# Auth settings
-AUTH_ACCESS_TOKEN_TTL_MINUTES=60
-AUTH_SECRET_KEY=REPLACE_WITH_A_RANDOM_SECRET
-```
-
-### Frontend (optional)
-
-You can override the backend URL used by the Next.js rewrites:
-
-```env
-NEXT_PUBLIC_BACKEND_URL=http://localhost:8001
+VAPI_API_KEY=d6c681f6-1ef7-4375-a35b-04726aff57ba
+VAPI_PHONE_NUMBER_ID=f3b35886-85cb-4b36-85b9-dbd503be74e9
+VAPI_ASSISTANT_ID=65876f11-320f-4211-996a-ff3b3b42a46c
 ```
 
 ## How Scheduling Works
