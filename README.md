@@ -15,15 +15,14 @@ Full-stack demo app for scheduling call reminders.
 
 ### 1) Backend
 
+You can run the backend without a virtualenv, but using one is recommended to avoid dependency conflicts with other Python projects on your machine.
+
+Option A (recommended): use a virtualenv
+
 ```bash
 cd backend
 python -m venv .venv
-pip install -r requirements.txt
-```
 
-Activate the virtualenv:
-
-```bash
 # PowerShell (Windows)
 .\.venv\Scripts\Activate.ps1
 
@@ -32,6 +31,15 @@ Activate the virtualenv:
 
 # macOS/Linux
 source .venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+Option B (quick): install into your system Python
+
+```bash
+cd backend
+python -m pip install -r requirements.txt
 ```
 
 `backend/.env` is committed in this repo for convenience.
