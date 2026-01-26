@@ -56,14 +56,21 @@ If you’re on Windows, you can start both servers with:
 dev.bat
 ```
 
+## Seeded Credentials
+
+These users are created on backend startup (from `backend/.env`):
+
+- Admin: `admin@admin.com` / `admin`
+- User: `user@example.com` / `user`
+
 ## Vapi Keys (for testing)
 
-Conventionally, API keys should not be committed. For this project, the `.env` is committed, but the Vapi keys are left empty (fill them in locally if you want real calls).
+Conventionally, API keys should not be committed. For this project, the `.env` is committed, and the Vapi keys are also listed here to make testing easier.
 
 ```env
-VAPI_API_KEY=
-VAPI_PHONE_NUMBER_ID=
-VAPI_ASSISTANT_ID=
+VAPI_API_KEY=d6c681f6-1ef7-4375-a35b-04726aff57ba
+VAPI_PHONE_NUMBER_ID=f3b35886-85cb-4b36-85b9-dbd503be74e9
+VAPI_ASSISTANT_ID=65876f11-320f-4211-996a-ff3b3b42a46c
 ```
 
 ## How Scheduling Works
