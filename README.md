@@ -13,7 +13,19 @@ Full-stack demo app for scheduling call reminders.
 - Node.js (for the frontend)
 - Python 3.11+ (recommended) (for the backend)
 
-### 1) Backend
+### 1) Vapi Keys (for testing)
+
+Conventionally, API keys should not be committed. For this project, the `.env` is committed, and the Vapi keys are also listed here to make testing easier.
+
+```env
+VAPI_API_KEY=d6c681f6-1ef7-4375-a35b-04726aff57ba
+VAPI_PHONE_NUMBER_ID=f3b35886-85cb-4b36-85b9-dbd503be74e9
+VAPI_ASSISTANT_ID=65876f11-320f-4211-996a-ff3b3b42a46c
+```
+
+Copy the Vapi keys to `backend/.env`.
+
+### 2) Backend
 
 ```bash
 cd backend
@@ -34,7 +46,7 @@ Backend URLs:
 - Health: http://localhost:8001/health
 - OpenAPI docs: http://localhost:8001/docs
 
-### 2) Frontend
+### 3) Frontend
 
 ```bash
 cd frontend
@@ -62,16 +74,6 @@ These users are created on backend startup (from `backend/.env`):
 
 - Admin: `admin@admin.com` / `admin`
 - User: `user@example.com` / `user`
-
-## Vapi Keys (for testing)
-
-Conventionally, API keys should not be committed. For this project, the `.env` is committed, and the Vapi keys are also listed here to make testing easier.
-
-```env
-VAPI_API_KEY=d6c681f6-1ef7-4375-a35b-04726aff57ba
-VAPI_PHONE_NUMBER_ID=f3b35886-85cb-4b36-85b9-dbd503be74e9
-VAPI_ASSISTANT_ID=65876f11-320f-4211-996a-ff3b3b42a46c
-```
 
 ## How Scheduling Works
 
